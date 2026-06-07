@@ -42,6 +42,39 @@
     text-shadow: 1px 1px 0 #000;
     opacity: 0.9;
   }
+  /* Touch controls */
+  #touch {
+    display: none;
+    width: 95vw;
+    max-width: 800px;
+    justify-content: space-between;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  #touch .group { display: flex; gap: 14px; }
+  .btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    border: 3px solid rgba(255,255,255,0.8);
+    color: #fff;
+    font-size: 28px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 2px 2px 0 #000;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { background: rgba(255,255,255,0.5); transform: scale(0.92); }
+  #btnJump { background: rgba(229,37,33,0.5); width: 78px; height: 78px; }
+  /* Show touch UI on touch / small screens */
+  @media (hover: none) and (pointer: coarse) {
+    #touch { display: flex; }
+    #help { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -49,6 +82,15 @@
   <div id="hud">SUPER PLUMBER BROS</div>
   <canvas id="game" width="800" height="400"></canvas>
   <div id="help">← → move &nbsp;|&nbsp; SPACE / ↑ jump &nbsp;|&nbsp; R restart</div>
+  <div id="touch">
+    <div class="group">
+      <div class="btn" id="btnLeft">◀</div>
+      <div class="btn" id="btnRight">▶</div>
+    </div>
+    <div class="group">
+      <div class="btn" id="btnJump">⤒</div>
+    </div>
+  </div>
 </div>
 <script>
 const canvas = document.getElementById('game');
@@ -60,9 +102,31 @@ const keys = {};
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyR') resetGame();
+  if (e.code === 'KeyR') resetGame(state !== 'play');
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ---- Touch input (maps on-screen buttons to the same keys) ----
+function bindTouch(id, code) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const press = e => { e.preventDefault(); keys[code] = true; };
+  const release = e => { e.preventDefault(); keys[code] = false; };
+  el.addEventListener('touchstart', press, {passive:false});
+  el.addEventListener('touchend', release, {passive:false});
+  el.addEventListener('touchcancel', release, {passive:false});
+  // also support mouse for testing on desktop
+  el.addEventListener('mousedown', press);
+  el.addEventListener('mouseup', release);
+  el.addEventListener('mouseleave', release);
+}
+bindTouch('btnLeft', 'ArrowLeft');
+bindTouch('btnRight', 'ArrowRight');
+bindTouch('btnJump', 'Space');
+// tap the canvas on a game-over / win screen to restart on mobile
+canvas.addEventListener('touchstart', e => {
+  if (state === 'dead' || state === 'win') { e.preventDefault(); resetGame(true); }
+}, {passive:false});
 
 // ---- World ----
 const GRAVITY = 0.7;
@@ -284,8 +348,8 @@ function draw() {
   ctx.restore();
 
   drawHUD();
-  if (state === 'dead') drawCenter('GAME OVER', 'Press R to restart');
-  if (state === 'win')  drawCenter('YOU WIN!', 'Press R to play again');
+  if (state === 'dead') drawCenter('GAME OVER', 'Press R or tap to restart');
+  if (state === 'win')  drawCenter('YOU WIN!', 'Press R or tap to play again');
 }
 
 function drawBackground() {
