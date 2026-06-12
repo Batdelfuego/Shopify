@@ -2,7 +2,9 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: ["claude/mario-side-scroller-game-mS5LK"]
+    branches:
+      - "claude/mario-side-scroller-game-mS5LK"
+      - "claude/iphone-game-creation-cut512"
   workflow_dispatch:
 
 permissions:
